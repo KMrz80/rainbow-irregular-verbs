@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Irregular Verbs — Vocabulary Quest</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f3fa;color:#202942;font:17px system-ui,sans-serif}main{max-width:900px;margin:auto;padding:24px 16px}header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1{font-size:clamp(26px,5vw,38px);margin:8px 0}small,.hint{color:#626e87}.hint{font-size:14px;line-height:1.5}nav,.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}button,select,input{font:inherit}button,select{border:1px solid #d5dbea;border-radius:12px;background:white;color:#263557;padding:12px 16px;cursor:pointer}button:hover{border-color:#6554df}button.active,button.primary{background:#5946ce;color:white;border-color:#5946ce}button:disabled{opacity:.55;cursor:default}select{max-width:100%}.panel{background:white;border-radius:22px;padding:24px;box-shadow:0 5px 24px #23345a12}.track{height:8px;background:#e3e7f2;border-radius:10px;overflow:hidden;margin:10px 0 20px}.bar{height:100%;background:#6451d9}.flash{min-height:260px;display:grid;place-content:center;text-align:center;cursor:pointer;border:2px solid #e4e1fa;border-radius:18px;background:#faf9ff;padding:24px;width:100%}.word{font-size:clamp(26px,5vw,42px);font-weight:750;overflow-wrap:anywhere}.forms{font-size:clamp(22px,4vw,32px);font-weight:700;line-height:1.5;overflow-wrap:anywhere}.options,.match,.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.options button,.match button{min-height:58px;overflow-wrap:anywhere}.good{background:#d9f5e5!important;border-color:#26945e!important;color:#165e3e!important}.bad{background:#ffe2e5!important;border-color:#cb5265!important;color:#8a2034!important}.feedback{min-height:28px;font-weight:600;margin:12px 0}input{width:100%;padding:14px;border:2px solid #d5dbea;border-radius:12px;margin-top:6px}.match>div{display:grid;gap:8px;align-content:start}.picked{outline:3px solid #6554df}.done{visibility:hidden}.vocab{display:grid;grid-template-columns:1.2fr 2fr 1.4fr;gap:8px;padding:14px 4px;border-bottom:1px solid #e8ebf2;align-items:center}.vocab button{padding:5px 8px;margin-right:6px}.section-name{margin:2px 0 14px}.status{color:#a0263a}@media(max-width:550px){.panel{padding:15px}.options,.fields{grid-template-columns:1fr}.vocab{grid-template-columns:1fr 1fr}.vocab .vocab-forms{grid-column:1/-1}button{padding:10px}main{padding:15px 10px}}
+</style>
+</head>
+<body><main>
+<header><div><small>RAINBOW ENGLISH / 7–8 КЛАСС</small><h1>Irregular Verbs Quest</h1></div><button id="sound" onclick="speak(current()?.en)" aria-label="Произнести глагол">🔊</button></header>
+<small>67 глаголов • три формы • перевод</small>
+<nav id="nav" aria-label="Режимы тренировки"></nav>
+<div class="buttons"><select id="scope" aria-label="Набор глаголов" onchange="start(mode)"><option value="all">Все 67 глаголов</option><option value="0">Блок 1 — совпадающие формы</option><option value="1">Блок 2 — вторая и третья совпадают</option><option value="2">Блок 3 — bought, caught, taught…</option><option value="3">Блок 4 — знакомые и особые формы</option><option value="4">Блок 5 — меняется гласная</option><option value="5">Блок 6 — третья форма на -en</option><option value="6">Блок 7 — сложные формы</option><option value="hard">Трудные глаголы</option></select></div>
+<section class="panel" id="app"></section>
+<p id="speech-status" class="hint status" role="status" aria-live="polite"></p>
+<p class="hint">Прогресс сохраняется в этом браузере. Озвучка зависит от браузера и установленных голосов устройства. Варианты через / принимаются в упражнениях на написание.</p>
+</main>
+<script>
+// base|past|participle|translation; / separates accepted forms.
+const data = [
+`cut|cut|cut|резать
+let|let|let|позволять
+put|put|put|класть
+read|read|read|читать
+become|became|become|становиться
+come|came|come|приходить
+run|ran|run|бегать
+have|had|had|иметь
+make|made|made|делать; создавать
+say|said|said|сказать`,
+`build|built|built|строить
+burn|burnt/burned|burnt/burned|жечь; гореть
+dream|dreamt/dreamed|dreamt/dreamed|мечтать
+keep|kept|kept|держать; хранить
+learn|learnt/learned|learnt/learned|учить; узнавать
+leave|left|left|уходить; покидать
+lose|lost|lost|терять
+send|sent|sent|посылать
+spell|spelt/spelled|spelt/spelled|писать или произносить по буквам
+spend|spent|spent|тратить; проводить время`,
+`bring|brought|brought|приносить
+buy|bought|bought|покупать
+catch|caught|caught|ловить; схватить
+fight|fought|fought|драться; сражаться
+teach|taught|taught|учить; преподавать
+think|thought|thought|думать
+hear|heard|heard|слышать
+hold|held|held|держать в руках
+lead|led|led|вести; руководить
+mean|meant|meant|значить; иметь в виду`,
+`find|found|found|находить
+meet|met|met|встречать
+tell|told|told|рассказывать; говорить кому-то
+understand|understood|understood|понимать
+win|won|won|выигрывать
+hang|hung|hung|вешать
+get|got|got/gotten|получать
+stand|stood|stood|стоять
+be|was/were|been|быть
+do|did|done|делать; выполнять`,
+`begin|began|begun|начинать
+drink|drank|drunk|пить
+ring|rang|rung|звонить
+swim|swam|swum|плавать
+blow|blew|blown|дуть
+draw|drew|drawn|рисовать
+fly|flew|flown|летать
+grow|grew|grown|расти
+break|broke|broken|ломать
+choose|chose|chosen|выбирать`,
+`drive|drove|driven|водить машину
+eat|ate|eaten|есть; кушать
+fall|fell|fallen|падать
+forget|forgot|forgotten|забывать
+give|gave|given|давать
+know|knew|known|знать
+ride|rode|ridden|ездить верхом; на велосипеде
+rise|rose|risen|подниматься; восходить
+see|saw|seen|видеть
+speak|spoke|spoken|говорить`,
+`go|went|gone|идти; ехать
+lie|lay|lain|лежать
+steal|stole|stolen|красть
+strike|struck|struck/stricken|ударять; бить
+take|took|taken|брать
+wear|wore|worn|носить одежду
+write|wrote|written|писать`
+];
+const groups = data.map((block,group) => block.trim().split('\n').map(line => {
+    const [en,past,part,ru] = line.split('|'); return {en,past,part,ru,group};
+}));
+const words = groups.flat();
+const $ = id => document.getElementById(id);
+const display = s => s.split('/').join(' / ');
+const formLine = w => `${w.en} — ${display(w.past)} — ${display(w.part)}`;
+const shuffle = array => { const a=[...array]; for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]];} return a; };
+let hard=new Set(), known=new Set();
+try { hard=new Set(JSON.parse(localStorage.getItem('irregularRainbowHard')||'[]')); known=new Set(JSON.parse(localStorage.getItem('irregularRainbowKnown')||'[]')); } catch(e) {}
+function mark(w,ok){ if(ok){hard.delete(w.en);known.add(w.en);}else{hard.add(w.en);known.delete(w.en);} try{localStorage.setItem('irregularRainbowHard',JSON.stringify([...hard]));localStorage.setItem('irregularRainbowKnown',JSON.stringify([...known]));}catch(e){} }
+function speak(text){const status=$('speech-status');if(!text)return;if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){status.textContent='Озвучка недоступна в этом браузере. Попробуйте Chrome или Edge.';return;}status.textContent='';const s=window.speechSynthesis,v=s.getVoices(),voice=v.find(x=>/^en-GB\b/i.test(x.lang))||v.find(x=>/^en-US\b/i.test(x.lang))||v.find(x=>/^en(?:-|$)/i.test(x.lang));const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=.85;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')status.textContent='Не удалось произнести слово. Проверьте звук и английский голос браузера.';};s.cancel();s.resume();s.speak(u);}
+const modes=[['cards','🗂 Карточки'],['quiz','🎯 Тест'],['write','✏️ Написание'],['match','🧩 Пары'],['list','📖 Словарь']];
+let mode='cards',deck=[],i=0,flipped=false,locked=false,correct=0,errors=new Set(),grades=new Map(),offset=0,group=[],right=[],matched=new Set(),picked=null;
+const current=()=>deck[i];
+function pool(){const s=$('scope').value;return s==='all'?words:s==='hard'?words.filter(w=>hard.has(w.en)):groups[Number(s)];}
+function start(m,custom){mode=m;deck=shuffle(custom||pool());i=0;flipped=false;locked=false;correct=0;errors=new Set();grades=new Map();offset=0;group=[];matched=new Set();picked=null;$('sound').disabled=m==='list'||m==='match';$('nav').innerHTML=modes.map(([v,label])=>`<button class="${m===v?'active':''}" onclick="start('${v}')">${label}</button>`).join('');render();}
+function progress(n,total){return `<small>${n} / ${total} • Изучено: ${known.size}/${words.length} • Трудных: ${hard.size}</small><div class="track"><div class="bar" style="width:${100*n/Math.max(1,total)}%"></div></div>`;}
+function end(){const n=errors.size;$('sound').disabled=true;$('app').innerHTML=`<div style="text-align:center;padding:20px 0"><div style="font-size:60px">🏆</div><h2>Great job!</h2><p>Раунд завершён!</p><h3>${mode==='match'?'Все пары найдены!':`Верно / знаю: ${correct} из ${deck.length}`}</h3><p>Для повторения: ${n}</p><div class="buttons" style="justify-content:center"><button class="primary" onclick="start(mode)">Начать заново</button>${n?'<button onclick="repeatErrors()">Повторить ошибки</button>':''}</div></div>`;}
+function repeatErrors(){const again=words.filter(w=>errors.has(w.en));start(mode,again);}
+function render(){const a=$('app');if(!deck.length){$('sound').disabled=true;a.innerHTML='<h2>Здесь пока нет глаголов</h2><p>Выберите другой набор или отметьте трудные глаголы в карточках.</p>';return;}if(mode==='list'){$('sound').disabled=true;a.innerHTML='<h2>Словарь глаголов</h2><p class="hint">Нажмите 🔊, чтобы услышать начальную форму.</p>'+deck.map(w=>`<div class="vocab"><span><button onclick="speak('${w.en}')" aria-label="Произнести ${w.en}">🔊</button><b>${w.en}</b></span><span class="vocab-forms">${display(w.past)} — ${display(w.part)}</span><span>${w.ru}</span></div>`).join('');return;}if(mode==='match'){renderMatch();return;}if(i>=deck.length){end();return;}$('sound').disabled=false;const w=current();a.innerHTML=progress(i,deck.length);
+if(mode==='cards'){a.innerHTML+=`<button class="flash" onclick="flip()"><span class="${flipped?'forms':'word'}">${flipped?formLine(w):w.en}</span><span class="hint">${flipped?w.ru:'Нажмите, чтобы увидеть три формы и перевод'}</span></button><div class="buttons"><button onclick="prev()">← Назад</button><button onclick="gradeCard(false)">🔄 Ещё учу</button><button class="primary" onclick="gradeCard(true)">✓ Знаю</button><button onclick="next()">Далее →</button></div>`;return;}
+if(mode==='quiz'){const which=i%2?'part':'past',label=which==='past'?'вторую форму (Past Simple)':'третью форму (Past Participle)';const opts=shuffle([w,...shuffle(words.filter(x=>x!==w&&!x[which].split('/').some(f=>w[which].split('/').includes(f)))).slice(0,3)]);a.innerHTML+=`<small>Выберите ${label}</small><div class="word">${w.en}</div><p>${w.ru}</p><div class="options">${opts.map(x=>`<button data-word="${x.en}" onclick="answer(this)">${display(x[which])}</button>`).join('')}</div><div id="feedback" class="feedback" aria-live="polite"></div><button id="next" class="primary" disabled onclick="next()">Дальше →</button>`;return;}
+a.innerHTML+=`<small>Напишите вторую и третью формы</small><div class="word">${w.en}</div><p>${w.ru}</p><form onsubmit="checkWrite();return false"><div class="fields"><label>2-я форма<input id="past" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Past Simple"></label><label>3-я форма<input id="part" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Past Participle"></label></div><div class="buttons"><button id="check" class="primary" type="submit">Проверить</button><button type="button" onclick="checkWrite(true)">Не знаю</button></div></form><div id="feedback" class="feedback" aria-live="polite"></div><button id="next" disabled onclick="next()">Дальше →</button>`;$('past').focus();}
+function flip(){flipped=!flipped;render();}function prev(){if(i>0)i--;flipped=false;render();}function next(){i++;flipped=false;locked=false;render();}
+function gradeCard(ok){mark(current(),ok);grades.set(current().en,ok);correct=[...grades.values()].filter(Boolean).length;if(ok)errors.delete(current().en);else errors.add(current().en);next();}
+function result(ok){locked=true;mark(current(),ok);if(ok)correct++;else errors.add(current().en);$('feedback').textContent=ok?'✓ Excellent!':'Правильный ответ: '+formLine(current());$('feedback').style.color=ok?'#15803d':'#b91c1c';$('next').disabled=false;}
+function answer(button){if(locked)return;const ok=button.dataset.word===current().en;document.querySelectorAll('.options button').forEach(x=>{x.disabled=true;if(x.dataset.word===current().en)x.classList.add('good');});if(!ok)button.classList.add('bad');result(ok);}
+function normalize(s){return s.trim().toLowerCase().replace(/\s+/g,' ');}
+function isAccepted(input,forms){const v=normalize(input),variants=forms.split('/');if(variants.includes(v))return true;const list=v.replace(/\s+or\s+/g,'/').split('/').map(normalize).filter(Boolean);return list.length===variants.length&&new Set(list).size===variants.length&&list.every(x=>variants.includes(x));}
+function checkWrite(skip=false){if(locked)return;const a=$('past'),b=$('part');if(!skip&&(!a.value.trim()||!b.value.trim()))return;const aok=!skip&&isAccepted(a.value,current().past),bok=!skip&&isAccepted(b.value,current().part);a.disabled=b.disabled=$('check').disabled=true;a.classList.add(aok?'good':'bad');b.classList.add(bok?'good':'bad');result(aok&&bok);}
+function renderMatch(){if(offset>=deck.length){end();return;}if(!group.length){group=deck.slice(offset,offset+6);right=shuffle(group);matched=new Set();picked=null;}const cell=(w,side)=>`<button class="${matched.has(w.en)?'done':''} ${picked&&picked.w===w&&picked.side===side?'picked':''}" onclick="pick('${w.en}','${side}')">${side==='l'?w.en:w.ru}</button>`;$('app').innerHTML=progress(offset+matched.size,deck.length)+`<h2>Найдите пары</h2><p class="hint">Нажмите на глагол и его перевод.</p><div class="match"><div>${group.map(w=>cell(w,'l')).join('')}</div><div>${right.map(w=>cell(w,'r')).join('')}</div></div><div id="feedback" class="feedback" aria-live="polite"></div>${matched.size===group.length?'<button class="primary" onclick="nextGroup()">Продолжить →</button>':''}`;}
+function pick(key,side){const w=group.find(x=>x.en===key);if(matched.has(key))return;if(!picked||picked.side===side){picked={w,side};renderMatch();return;}const ok=picked.w===w;if(ok){matched.add(key);if(!errors.has(key))mark(w,true);}else{errors.add(w.en);errors.add(picked.w.en);mark(w,false);mark(picked.w,false);}picked=null;renderMatch();$('feedback').textContent=ok?'✓ Well done!':'Try again!';$('feedback').style.color=ok?'#15803d':'#b91c1c';}
+function nextGroup(){offset+=group.length;group=[];renderMatch();}
+start('cards');
+</script></body></html>
